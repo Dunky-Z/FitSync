@@ -56,37 +56,101 @@ pip install -r requirements.txt
 
 ### 配置说明
 
-项目使用统一的配置文件 `.app_config.json` 管理所有平台的配置信息。
+项目使用统一的配置文件 `.app_config.json` 管理所有平台的配置信息。由于该文件包含敏感信息（如密码、API密钥等），已被添加到 `.gitignore` 中，不会提交到版本库。
 
-#### 支持的平台配置
+#### 初始化配置
 
-1. **Strava API配置**
-   - client_id：Strava应用ID
-   - client_secret：Strava应用密钥
-   - refresh_token：刷新令牌
+1. 复制示例配置文件：
 
-2. **Garmin Connect配置**
-   - **garmin（佳明国际版）**
-     - username：用户名
-     - password：密码
-     - auth_domain：GLOBAL
-   - **garmin_cn（佳明中国版）**
-     - username：用户名
-     - password：密码
-     - auth_domain：CN
+   ```bash
+   cp .app_config.json.example .app_config.json
+   ```
 
-3. **OneDrive配置**
-   - client_id：Azure应用ID
-   - client_secret：Azure应用密钥
-   - redirect_uri：重定向URI
+2. 根据你使用的平台，编辑 `.app_config.json` 文件，填入相应的配置信息。
 
-4. **IGPSport配置**
-   - username：用户名
-   - password：密码
+#### 配置文件结构说明
 
-5. **Intervals.icu配置**
-   - user_id：用户ID
-   - api_key：API密钥
+配置文件采用 JSON 格式，包含以下主要部分：
+
+##### 1. Strava 配置 (`strava`)
+
+Strava API 配置，用于与 Strava 平台进行数据同步。
+
+配置项说明：
+
+- **client_id** (必需): Strava 应用的客户端ID
+- **client_secret** (必需): Strava 应用的客户端密钥
+- **refresh_token** (必需): OAuth 刷新令牌，用于自动刷新访问令牌
+- **access_token** (可选): OAuth 访问令牌，程序会自动刷新
+
+详细的 API 申请和配置步骤请参考：[Strava API 配置文档](Docs/Strava.md)
+
+##### 2. Garmin Connect 配置
+
+支持两个版本的 Garmin Connect：国际版和中国版。
+
+**Garmin 国际版 (`garmin`)**
+
+- **username** (必需): Garmin Connect 国际版登录邮箱
+- **password** (必需): Garmin Connect 国际版登录密码
+
+**Garmin 中国版 (`garmin_cn`)**
+
+- **username** (必需): Garmin Connect 中国版登录邮箱
+- **password** (必需): Garmin Connect 中国版登录密码
+
+##### 3. OneDrive 配置 (`onedrive`)
+
+用于将活动文件备份到 OneDrive（主要用于 Fog of World 同步）。
+
+配置项说明：
+
+- **client_id** (必需): Azure AD 应用的客户端ID
+- **client_secret** (必需): Azure AD 应用的客户端密钥
+- **redirect_uri** (必需): OAuth 重定向URI，通常为 `"http://localhost"`
+- **refresh_token** (必需): OAuth 刷新令牌
+- **access_token** (可选): OAuth 访问令牌，程序会自动刷新
+- **tenant_id** (可选): Azure 租户ID，通常为 `"common"`
+- **expires_in** (可选): 令牌过期时间（秒），默认 3600
+
+详细的 API 申请和配置步骤请参考：[OneDrive API 配置文档](Docs/OneDrive.md)
+
+##### 4. IGPSport 配置 (`igpsport`)
+
+IGPSport 平台配置，用于同步活动数据。
+
+- **username** (必需): IGPSport 登录用户名（通常是手机号）
+- **password** (必需): IGPSport 登录密码
+
+##### 5. Intervals.icu 配置 (`intervals_icu`)
+
+Intervals.icu 平台配置，用于同步训练数据。
+
+配置项说明：
+
+- **user_id** (必需): Intervals.icu 用户ID
+- **api_key** (必需): Intervals.icu API 密钥
+
+详细的 API 申请和配置步骤请参考：[Intervals.icu API 配置文档](Docs/Intervals%20ICU.md)
+
+#### 配置示例
+
+完整的配置示例请参考 `.app_config.json.example` 文件。该文件包含了所有配置项的示例值，你可以复制该文件并填入实际值：
+
+```bash
+# 复制示例文件
+cp .app_config.json.example .app_config.json
+
+# 编辑配置文件
+vim .app_config.json  # 或使用你喜欢的编辑器
+```
+
+#### 安全提示
+
+- **重要**：`.app_config.json` 文件包含敏感信息，请勿将其提交到版本控制系统
+- 建议定期更换 API 密钥和密码
+- 如果配置文件泄露，请立即在相应平台重新生成密钥
+- 建议使用文件系统权限限制配置文件访问（如 `chmod 600 .app_config.json`）
 
 ### 运行程序
 

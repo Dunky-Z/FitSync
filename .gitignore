@@ -218,3 +218,5 @@ activity_cache/
 # 参考项目
 garmin-connect-cn/
 dailysync-rev/
+
+.cursor/
