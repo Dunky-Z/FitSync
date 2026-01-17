@@ -31,12 +31,63 @@ load_dotenv()
 logger = logging.getLogger()
 DEBUG = False  # 全局调试标志
 
+# 创建logs目录（如果不存在）
+logs_dir = os.path.join(project_root, 'logs')
+os.makedirs(logs_dir, exist_ok=True)
+
+# 日志文件路径
+log_file = os.path.join(logs_dir, 'fitSync.log')
+
+# 自定义Stream类，同时输出到控制台和文件
+class TeeOutput:
+    """同时输出到控制台和文件的类"""
+    def __init__(self, file_path, original_stdout):
+        self.file = open(file_path, 'a', encoding='utf-8')
+        self.original_stdout = original_stdout
+    
+    def write(self, text):
+        # 写入控制台
+        self.original_stdout.write(text)
+        # 写入文件
+        self.file.write(text)
+        self.file.flush()
+    
+    def flush(self):
+        self.original_stdout.flush()
+        self.file.flush()
+    
+    def close(self):
+        if self.file:
+            self.file.close()
+
+# 配置日志输出到文件和控制台
 if not logger.handlers:
-    logging.basicConfig(level=logging.INFO)
-    handler = logging.FileHandler('sync_logs.log')
+    # 配置日志格式
     formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
-    handler.setFormatter(formatter)
-    logger.addHandler(handler)
+    
+    # 文件处理器（追加模式）
+    file_handler = logging.FileHandler(log_file, mode='a', encoding='utf-8')
+    file_handler.setLevel(logging.DEBUG)
+    file_handler.setFormatter(formatter)
+    
+    # 控制台处理器
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setLevel(logging.INFO)
+    console_handler.setFormatter(formatter)
+    
+    # 配置根日志记录器
+    logger.setLevel(logging.DEBUG)
+    logger.addHandler(file_handler)
+    logger.addHandler(console_handler)
+    
+    # 禁用一些第三方库的日志
+    logging.getLogger('urllib3').setLevel(logging.WARNING)
+    logging.getLogger('requests').setLevel(logging.WARNING)
+    
+    # 重定向stdout以捕获所有print输出
+    original_stdout = sys.stdout
+    tee = TeeOutput(log_file, original_stdout)
+    sys.stdout = tee
 
 
 def debug_print(message: str) -> None:

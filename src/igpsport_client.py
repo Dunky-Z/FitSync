@@ -158,6 +158,15 @@ class IGPSportClient:
                     break
             
             self.debug_print(f"总共获取到{len(activities)}个IGPSport活动")
+            
+            # 打印活动列表的日期和标题
+            if activities:
+                print("\nIGPSport活动列表（日期和标题）:")
+                for idx, activity in enumerate(activities, 1):
+                    activity_date = activity.get('startTime', '未知日期')
+                    activity_name = activity.get('title', '未命名活动')
+                    print(f"  {idx}. {activity_date} - {activity_name}")
+            
             return activities
                 
         except Exception as e:

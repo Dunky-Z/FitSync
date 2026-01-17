@@ -227,6 +227,15 @@ class StravaClient:
             page += 1
         
         print(f"总共获取{len(all_activities)}个活动")
+        
+        # 打印活动列表的日期和标题
+        if all_activities:
+            print("\n活动列表（日期和标题）:")
+            for idx, activity in enumerate(all_activities[:total_limit], 1):
+                activity_date = activity.get('start_date', '未知日期')
+                activity_name = activity.get('name', '未命名活动')
+                print(f"  {idx}. {activity_date} - {activity_name}")
+        
         return all_activities[:total_limit]
     
     def convert_to_activity_metadata(self, strava_activity: Dict) -> ActivityMetadata:
@@ -718,10 +727,17 @@ class StravaClient:
         
         print(f"最终返回{len(activities)}个活动用于迁移")
         
+        # 打印活动列表的日期和标题
         if activities:
+            print("\n活动列表（日期和标题）:")
+            for idx, activity in enumerate(activities, 1):
+                activity_date = activity.get('start_date', '未知日期')
+                activity_name = activity.get('name', '未命名活动')
+                print(f"  {idx}. {activity_date} - {activity_name}")
+            
             first_activity_time = activities[0]['start_date']
             last_activity_time = activities[-1]['start_date']
-            print(f"活动时间范围: {first_activity_time} 到 {last_activity_time}")
+            print(f"\n活动时间范围: {first_activity_time} 到 {last_activity_time}")
         
         return activities
     
