@@ -59,6 +59,26 @@ class TeeOutput:
     def close(self):
         if self.file:
             self.file.close()
+    
+    def isatty(self):
+        """检查是否是终端，返回原始stdout的isatty结果"""
+        return self.original_stdout.isatty()
+    
+    def fileno(self):
+        """返回文件描述符，返回原始stdout的fileno"""
+        return self.original_stdout.fileno()
+    
+    def readable(self):
+        """检查是否可读"""
+        return self.original_stdout.readable()
+    
+    def writable(self):
+        """检查是否可写"""
+        return self.original_stdout.writable()
+    
+    def seekable(self):
+        """检查是否可搜索"""
+        return self.original_stdout.seekable()
 
 # 配置日志输出到文件和控制台
 if not logger.handlers:
