@@ -651,10 +651,20 @@ class StravaClient:
     def _save_downloaded_file(self, response: requests.Response, base_filename: str, content_type: str) -> Tuple[bool, Optional[str]]:
         """保存下载的文件"""
         try:
+            # 清理文件名，移除路径分隔符和其他非法字符
+            import re
+            # 将路径分隔符替换为下划线，并移除其他非法字符
+            safe_filename = re.sub(r'[<>:"/\\|?*]', '_', base_filename)
+            # 移除多余的下划线和空格
+            safe_filename = re.sub(r'_{2,}', '_', safe_filename).strip('_')
+            
             if 'application/octet-stream' in content_type or 'application/fit' in content_type:
                 # FIT文件（二进制）
-                filename = f"{base_filename}.fit"
+                filename = f"{safe_filename}.fit"
                 download_path = os.path.join(os.path.expanduser("~/Downloads"), filename)
+                
+                # 确保目标目录存在
+                os.makedirs(os.path.dirname(download_path), exist_ok=True)
                 
                 with open(download_path, 'wb') as f:
                     f.write(response.content)
@@ -667,13 +677,16 @@ class StravaClient:
                 # XML格式文件（TCX/GPX）
                 content = response.text
                 if 'TrainingCenterDatabase' in content:
-                    filename = f"{base_filename}.tcx"
+                    filename = f"{safe_filename}.tcx"
                 elif 'gpx' in content.lower():
-                    filename = f"{base_filename}.gpx"
+                    filename = f"{safe_filename}.gpx"
                 else:
-                    filename = f"{base_filename}.xml"
+                    filename = f"{safe_filename}.xml"
                     
                 download_path = os.path.join(os.path.expanduser("~/Downloads"), filename)
+                
+                # 确保目标目录存在
+                os.makedirs(os.path.dirname(download_path), exist_ok=True)
                 
                 with open(download_path, 'w', encoding='utf-8') as f:
                     f.write(content)
