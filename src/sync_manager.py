@@ -254,7 +254,11 @@ class SyncManager:
         return None
     
     def is_migration_complete(self, platform_or_direction: str, sync_direction: str = None) -> bool:
-        """检查历史迁移是否完成"""
+        """检查历史迁移是否完成
+        
+        注意：这个方法只检查时间进度，不检查是否还有活动。
+        实际判断应该在尝试获取活动后再调用此方法。
+        """
         progress = self.get_migration_progress(platform_or_direction, sync_direction)
         if not progress:
             return False
@@ -264,7 +268,14 @@ class SyncManager:
         # 确保progress有时区信息
         if progress.tzinfo is None:
             progress = progress.replace(tzinfo=timezone.utc)
-        return (now - progress).days <= 1
+        
+        time_diff = (now - progress).total_seconds() / 3600  # 转换为小时
+        is_complete = time_diff <= 24  # 24小时内认为完成
+        
+        if is_complete:
+            self.debug_print(f"{sync_direction or platform_or_direction}迁移进度已接近当前时间（{time_diff:.1f}小时前），认为迁移完成")
+        
+        return is_complete
     
     def update_last_sync_time(self, platform: str, sync_time: Optional[datetime] = None) -> None:
         """更新最后同步时间"""

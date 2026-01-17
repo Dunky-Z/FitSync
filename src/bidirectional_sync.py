@@ -102,10 +102,7 @@ class BidirectionalSync:
                 source_platform, migration_mode=migration_mode, sync_direction=direction
             )
             
-            # 检查历史迁移是否已完成
-            if migration_mode and self.sync_manager.is_migration_complete(source_platform, direction):
-                print(f"{direction}历史迁移已完成")
-                return result
+            self.debug_print(f"{direction}同步时间窗口: {start_time} - {end_time}")
             
             # 获取源平台活动
             source_activities = self._get_platform_activities(
@@ -114,7 +111,12 @@ class BidirectionalSync:
             
             if not source_activities:
                 if migration_mode:
-                    print(f"在{source_platform}中未找到更多需要迁移的活动，迁移可能已完成")
+                    # 历史迁移模式：如果没有活动，将进度更新到 end_time，以便下次继续
+                    self.sync_manager.update_migration_progress(source_platform, end_time, direction)
+                    print(f"在{source_platform}中未找到更多需要迁移的活动，已将迁移进度更新到: {end_time}")
+                    # 检查是否已完成迁移（进度已接近当前时间）
+                    if self.sync_manager.is_migration_complete(source_platform, direction):
+                        print(f"{direction}历史迁移已完成")
                 else:
                     print(f"在{source_platform}中未找到需要同步的活动")
                 return result
@@ -158,9 +160,15 @@ class BidirectionalSync:
                     result["processed"] += 1
             
             # 更新同步进度
-            if migration_mode and latest_activity_time:
-                self.sync_manager.update_migration_progress(source_platform, latest_activity_time, direction)
-                print(f"更新{direction}迁移进度到: {latest_activity_time}")
+            if migration_mode:
+                if latest_activity_time:
+                    # 有处理活动，更新到最新活动时间
+                    self.sync_manager.update_migration_progress(source_platform, latest_activity_time, direction)
+                    print(f"更新{direction}迁移进度到: {latest_activity_time}")
+                else:
+                    # 没有处理活动（可能都被跳过了），更新到 end_time
+                    self.sync_manager.update_migration_progress(source_platform, end_time, direction)
+                    print(f"未处理任何活动，将{direction}迁移进度更新到: {end_time}")
             else:
                 # 非迁移模式，更新最后同步时间
                 self.sync_manager.update_last_sync_time(source_platform)
