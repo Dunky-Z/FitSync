@@ -13,7 +13,7 @@ import time
 import signal
 import logging
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, List
 
 # 获取项目根目录路径
@@ -197,7 +197,7 @@ class AutoSyncScheduler:
         while self.running:
             try:
                 # 计算下次同步时间
-                next_sync_time = datetime.now() + time.localtime(interval_seconds)
+                next_sync_time = datetime.now() + timedelta(seconds=interval_seconds)
                 logger.info(f"下次同步时间: {next_sync_time.strftime('%Y-%m-%d %H:%M:%S')}")
                 
                 # 等待间隔时间
