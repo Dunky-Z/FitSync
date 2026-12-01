@@ -542,8 +542,9 @@ class IGPSportClient:
         """上传文件到阿里云OSS"""
         self.debug_print("正在上传文件到OSS...")
         
-        # 生成唯一的OSS文件名
-        oss_name = f"1456042-{str(uuid.uuid4())}"
+        # 生成唯一的OSS文件名（必须带文件后缀，否则IGP服务器无法识别格式会静默丢弃）
+        file_ext = os.path.splitext(file_path)[1] or '.fit'
+        oss_name = f"1456042-{str(uuid.uuid4())}{file_ext}"
         
         self.debug_print(f"本地文件: {file_path}")
         self.debug_print(f"OSS文件名: {oss_name}")
@@ -671,13 +672,15 @@ class IGPSportClient:
             oss_credentials = self.get_oss_token(auth_token)
             
             # 4. 上传文件到OSS
-            # 使用原活动名称，如果没有提供则使用文件名
+            # fileName要求：不能含空格，且必须唯一（IGP按fileName去重）
             if activity_name:
-                # 清理活动名称，移除不合法字符，并添加文件扩展名
                 import re
-                clean_name = re.sub(r'[<>:"/\\|?*]', '_', activity_name)
-                file_ext = os.path.splitext(file_path)[1]  # 获取原文件扩展名
-                file_name = f"{clean_name}{file_ext}"
+                import hashlib
+                clean_name = re.sub(r'[<>:"/\\|?*\s]+', '_', activity_name).strip('_')
+                file_ext = os.path.splitext(file_path)[1] or '.fit'
+                # 用文件内容hash确保唯一性，避免同名活动被IGP去重
+                file_hash = hashlib.md5(open(file_path, 'rb').read()[:1024]).hexdigest()[:8]
+                file_name = f"{clean_name}_{file_hash}{file_ext}"
                 self.debug_print(f"使用原活动名称: {activity_name} -> {file_name}")
             else:
                 file_name = os.path.basename(file_path)
