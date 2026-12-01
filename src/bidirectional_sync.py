@@ -125,6 +125,8 @@ class BidirectionalSync:
             
             # 记录最新处理的活动时间（用于更新迁移进度）
             latest_activity_time = None
+            consecutive_failures = 0  # 连续失败计数
+            max_consecutive_failures = 3  # 连续失败超过此数则提前终止
             
             # 处理每个活动
             for activity_data in source_activities:
@@ -135,12 +137,21 @@ class BidirectionalSync:
                     
                     if processed == "success":
                         result["success"] += 1
+                        consecutive_failures = 0
                     elif processed == "skipped":
                         result["skipped"] += 1
+                        consecutive_failures = 0
                     else:
                         result["failed"] += 1
+                        consecutive_failures += 1
                     
                     result["processed"] += 1
+                    
+                    # 连续失败过多，可能是认证问题（如Cookie过期），提前终止
+                    if consecutive_failures >= max_consecutive_failures:
+                        print(f"\n连续{consecutive_failures}个活动处理失败，可能是认证问题（Cookie过期等），停止{direction}同步")
+                        print("请检查相关配置后重试")
+                        break
                     
                     # 记录活动时间
                     activity_time_str = activity_data.get('start_date', '')
@@ -158,6 +169,11 @@ class BidirectionalSync:
                     logger.error(f"处理活动失败: {e}")
                     result["failed"] += 1
                     result["processed"] += 1
+                    consecutive_failures += 1
+                    
+                    if consecutive_failures >= max_consecutive_failures:
+                        print(f"\n连续{consecutive_failures}个活动处理失败，停止{direction}同步")
+                        break
             
             # 更新同步进度
             if migration_mode:
