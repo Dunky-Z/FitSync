@@ -612,9 +612,32 @@ class StravaClient:
                         return False, None
                         
                 elif response.status_code == 404:
-                    self.debug_print("活动不存在或没有原始文件")
-                    print(f"活动 {activity_id} 不存在或没有原始文件")
-                    return False, None
+                    # 404可能是活动确实不存在，也可能是Cookie过期导致
+                    # Strava在Cookie失效时，export_original端点可能直接返回404而非重定向到登录页
+                    self.debug_print("收到404响应，可能是活动不存在或Cookie已过期")
+                    
+                    # 尝试用API验证活动是否存在（API使用access_token，不受Cookie影响）
+                    try:
+                        activity_details = self.get_activity_details(activity_id)
+                        if activity_details:
+                            # 活动存在但export_original返回404，说明是Cookie过期
+                            print(f"活动 {activity_id} 存在但无法下载原始文件，Cookie可能已过期")
+                            print("\n⚠️  Cookie已过期，请更新Cookie")
+                            print("请按以下步骤更新Cookie：")
+                            print("1. 在浏览器中登录 https://www.strava.com")
+                            print("2. 按F12打开开发者工具")
+                            print("3. 在Network标签中访问任意活动页面")
+                            print("4. 复制请求头中的Cookie值")
+                            print("5. 更新.app_config.json文件中的 strava.cookie 字段\n")
+                            return True, None  # 返回True表示需要重新认证
+                        else:
+                            # API也查不到，活动确实不存在
+                            print(f"活动 {activity_id} 不存在或没有原始文件")
+                            return False, None
+                    except Exception:
+                        # API验证失败，保守处理为不存在
+                        print(f"活动 {activity_id} 不存在或没有原始文件")
+                        return False, None
                     
                 elif response.status_code == 202:
                     self.debug_print(f"文件正在准备中（状态码202），第{attempt + 1}次尝试")
